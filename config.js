@@ -9,9 +9,10 @@
 //
 // =====================================================================
 
-const SUPABASE_URL = "여기에_Project_URL_붙여넣기";
+const SUPABASE_URL = "https://gsfviaiypcraavaujjeg.supabase.co/rest/v1/
+";
 
-const SUPABASE_ANON_KEY = "여기에_anon_public_키_붙여넣기";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdzZnZpYWl5cGNyYWF2YXVqamVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1MDM4NDIsImV4cCI6MjA5NzA3OTg0Mn0.fa-tvC8eDNoqGljxzeKscblTBmmuF9lqmjmlpfbPreU";
 
 // ---- 아래는 건드리지 마세요 (자동으로 연결해주는 부분) ----
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
