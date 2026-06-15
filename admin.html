@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>관리자 — 모임 운영</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{--bg:#14121d;--bg-2:#1b1828;--card:#211d31;--card-2:#272238;--line:#322c47;--ink:#ECE8F5;--muted:#9a93b4;--amber:#FFB66B;--rose:#F58FA0;--good:#7BE0AD;--maxw:620px}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 18px}
+  h1{font-size:22px;font-weight:800;margin:0}
+  h2{font-size:17px;font-weight:800;margin:0 0 10px}
+  .top{position:sticky;top:0;background:rgba(20,18,29,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 0;z-index:10}
+  .top .wrap{display:flex;justify-content:space-between;align-items:center}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 5px}
+  input,select,textarea{width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:14px;padding:10px 12px;font-family:inherit}
+  textarea{min-height:64px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--amber)}
+  .btn{border:none;cursor:pointer;font-family:inherit;font-weight:700;border-radius:10px;padding:11px 14px;font-size:14px}
+  .btn-primary{background:var(--amber);color:#1a1622}
+  .btn-ghost{background:var(--card-2);color:var(--ink);border:1px solid var(--line)}
+  .btn-sm{padding:7px 11px;font-size:13px}
+  .btn-del{background:transparent;border:1px solid var(--line);color:var(--rose);padding:6px 10px;font-size:12px;border-radius:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 0;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;background:var(--card-2);border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:13px;border-radius:999px;padding:8px 14px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .tabs button.on{background:var(--amber);color:#1a1622;border-color:var(--amber)}
+  .panel{display:none}.panel.on{display:block}
+  .rec{background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-top:8px;font-size:13.5px}
+  .rec .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .rec .m{color:var(--muted);font-size:12px;margin-top:3px}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:14px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:6px}
+  .pos{background:rgba(123,224,173,.15);color:var(--good)}.neg{background:rgba(245,143,160,.15);color:var(--rose)}
+  /* 로그인 */
+  #login{max-width:360px;margin:14vh auto;padding:0 18px}
+  #login .card{padding:24px}
+  .err{color:var(--rose);font-size:13px;margin-top:8px;display:none}
+  .hide{display:none!important}
+  .hint{color:var(--muted);font-size:12px;margin-top:8px}
+  a{color:var(--amber)}
+</style>
+</head>
+<body>
+
+<!-- 로그인 화면 -->
+<div id="login">
+  <div class="card">
+    <h1 style="margin-bottom:6px">관리자 로그인</h1>
+    <p style="color:var(--muted);font-size:13px;margin-top:0">운영진만 접근할 수 있어요.</p>
+    <label>이메일</label>
+    <input type="email" id="email" placeholder="운영진 이메일" autocomplete="username">
+    <label>비밀번호</label>
+    <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password">
+    <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="doLogin()">로그인</button>
+    <div class="err" id="loginErr">이메일 또는 비밀번호가 올바르지 않아요.</div>
+    <p class="hint">처음이라면 Supabase에서 운영진 계정을 먼저 만들어주세요. (가이드 STEP 7)</p>
+    <p class="hint"><a href="index.html">← 가이드로 돌아가기</a></p>
+  </div>
+</div>
+
+<!-- 관리자 대시보드 -->
+<div id="dash" class="hide">
+  <div class="top"><div class="wrap">
+    <h1>운영 관리</h1>
+    <button class="btn btn-ghost btn-sm" onclick="doLogout()">로그아웃</button>
+  </div></div>
+
+  <div class="wrap">
+    <div class="tabs">
+      <button class="on" data-p="db" onclick="tab('db',this)">🐉 드래곤볼</button>
+      <button data-p="warn" onclick="tab('warn',this)">⚠️ 경고</button>
+      <button data-p="re" onclick="tab('re',this)">🔁 재입장</button>
+      <button data-p="act" onclick="tab('act',this)">📝 활동기록</button>
+      <button data-p="notice" onclick="tab('notice',this)">📋 공지양식</button>
+      <button data-p="mod" onclick="tab('mod',this)">🧹 게시판관리</button>
+    </div>
+
+    <!-- 드래곤볼 -->
+    <div class="panel on" id="p-db">
+      <div class="card"><h2>드래곤볼 적립</h2>
+        <div class="row" style="display:flex;gap:8px">
+          <input type="text" id="dbNick" placeholder="닉네임">
+          <button class="btn btn-primary btn-sm" onclick="dbAdd()">멤버 추가</button>
+        </div>
+        <p class="hint">멤버를 추가한 뒤 아래 목록에서 + / − 로 개수를 조정하세요. 7개마다 소원구슬 1개.</p>
+      </div>
+      <div id="dbList"><div class="empty">불러오는 중…</div></div>
+    </div>
+
+    <!-- 경고 -->
+    <div class="panel" id="p-warn">
+      <div class="card"><h2>경고 기록 추가</h2>
+        <div class="grid2">
+          <div><label>날짜</label><input type="date" id="wDate"></div>
+          <div><label>경고 횟수</label><select id="wCount"><option>1</option><option>2</option><option>3</option></select></div>
+        </div>
+        <label>닉네임</label><input type="text" id="wNick">
+        <label>사유</label><input type="text" id="wReason">
+        <label>기록자 / 메모</label>
+        <div class="grid2"><input type="text" id="wRec" placeholder="기록자"><input type="text" id="wMemo" placeholder="메모"></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="warnAdd()">저장</button>
+      </div>
+      <div id="warnList"><div class="empty">불러오는 중…</div></div>
+    </div>
+
+    <!-- 재입장 -->
+    <div class="panel" id="p-re">
+      <div class="card"><h2>재입장 기록 추가</h2>
+        <div class="grid2">
+          <div><label>날짜</label><input type="date" id="rDate"></div>
+          <div><label>구분</label><select id="rType"><option>입장</option><option>퇴장</option><option>재입장</option></select></div>
+        </div>
+        <label>닉네임</label><input type="text" id="rNick">
+        <div class="grid2">
+          <div><label>누적 재입장 횟수</label><select id="rCount"><option>0</option><option>1</option><option>2</option><option>3</option></select></div>
+          <div><label>기록자</label><input type="text" id="rRec"></div>
+        </div>
+        <label>메모</label><input type="text" id="rMemo">
+        <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="reAdd()">저장</button>
+      </div>
+      <div id="reList"><div class="empty">불러오는 중…</div></div>
+    </div>
+
+    <!-- 활동기록 -->
+    <div class="panel" id="p-act">
+      <div class="card"><h2>활동 기록 추가</h2>
+        <div class="grid2">
+          <div><label>날짜</label><input type="date" id="aDate"></div>
+          <div><label>구분</label><select id="aPol"><option>긍정</option><option>부정</option></select></div>
+        </div>
+        <label>닉네임</label><input type="text" id="aNick">
+        <div class="grid2">
+          <div><label>유형</label><input type="text" id="aCat" placeholder="예: 노쇼 / 배려"></div>
+          <div><label>기록자</label><input type="text" id="aRec"></div>
+        </div>
+        <label>내용</label><textarea id="aContent" placeholder="사실 중심으로 작성"></textarea>
+        <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="actAdd()">저장</button>
+        <p class="hint">실명·연락처 등 민감정보는 적지 마세요. 닉네임 기준, 사실 중심으로.</p>
+      </div>
+      <div id="actList"><div class="empty">불러오는 중…</div></div>
+    </div>
+
+    <!-- 공지양식 -->
+    <div class="panel" id="p-notice">
+      <div class="card"><h2>공지문 양식 추가</h2>
+        <div class="grid2">
+          <input type="text" id="nTitle" placeholder="제목">
+          <input type="text" id="nCat" placeholder="카테고리 (예: 노쇼)">
+        </div>
+        <label>공지 내용</label><textarea id="nContent" placeholder="톡방에 붙여넣을 공지문"></textarea>
+        <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="noticeAdd()">저장</button>
+      </div>
+      <div id="noticeList"><div class="empty">불러오는 중…</div></div>
+    </div>
+
+    <!-- 게시판관리 -->
+    <div class="panel" id="p-mod">
+      <div class="card"><h2>공지 올리기</h2>
+        <label>닉네임(운영진)</label><input type="text" id="modNick" placeholder="운영진">
+        <label>공지 내용</label><textarea id="modContent"></textarea>
+        <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="modPostNotice()">📢 공지로 올리기</button>
+      </div>
+      <div class="card"><h2>게시판 글 삭제</h2><div id="modBoard"><div class="empty">불러오는 중…</div></div></div>
+      <div class="card"><h2>숙지 인증 댓글 삭제</h2><div id="modComments"><div class="empty">불러오는 중…</div></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SB_READY=(typeof SUPABASE_URL==="string")&&!SUPABASE_URL.includes("여기에");
+  const esc=s=>(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const when=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;};
+  const $=id=>document.getElementById(id);
+  const today=()=>new Date().toISOString().slice(0,10);
+
+  /* ---------- 로그인 ---------- */
+  async function checkSession(){
+    if(!SB_READY){alert("먼저 config.js에 Supabase 정보를 넣어주세요. (가이드 STEP 5)");return;}
+    const {data}=await sb.auth.getSession();
+    if(data.session) showDash(); 
+  }
+  async function doLogin(){
+    if(!SB_READY){alert("먼저 config.js에 Supabase 정보를 넣어주세요.");return;}
+    const email=$("email").value.trim(),password=$("pw").value;
+    const {error}=await sb.auth.signInWithPassword({email,password});
+    if(error){$("loginErr").style.display="block";return;}
+    showDash();
+  }
+  async function doLogout(){await sb.auth.signOut();location.reload();}
+  function showDash(){$("login").classList.add("hide");$("dash").classList.remove("hide");loadAll();}
+  function tab(p,btn){document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));$("p-"+p).classList.add("on");}
+
+  function loadAll(){$("wDate").value=today();$("rDate").value=today();$("aDate").value=today();
+    dbLoad();warnLoad();reLoad();actLoad();noticeLoad();modLoad();}
+
+  /* ---------- 드래곤볼 ---------- */
+  async function dbAdd(){const nickname=$("dbNick").value.trim();if(!nickname)return;
+    await sb.from("dragonball").insert({nickname,balls:0});$("dbNick").value="";dbLoad();}
+  async function dbSet(id,balls){await sb.from("dragonball").update({balls:Math.max(0,balls)}).eq("id",id);dbLoad();}
+  async function dbDel(id){if(!confirm("삭제할까요?"))return;await sb.from("dragonball").delete().eq("id",id);dbLoad();}
+  async function dbLoad(){const box=$("dbList");const {data}=await sb.from("dragonball").select("*").order("balls",{ascending:false});
+    if(!data||!data.length){box.innerHTML='<div class="empty">멤버를 추가해주세요</div>';return;}
+    box.innerHTML=data.map(d=>`<div class="rec"><div class="h"><b>${esc(d.nickname)}</b>
+      <span style="display:flex;gap:6px;align-items:center">
+        <button class="btn btn-ghost btn-sm" onclick="dbSet('${d.id}',${(d.balls||0)-1})">−</button>
+        <span style="min-width:54px;text-align:center">🐉 ${d.balls||0}개</span>
+        <button class="btn btn-ghost btn-sm" onclick="dbSet('${d.id}',${(d.balls||0)+1})">+</button>
+        <button class="btn-del" onclick="dbDel('${d.id}')">삭제</button>
+      </span></div><div class="m">소원구슬 🔮 ${Math.floor((d.balls||0)/7)}개</div></div>`).join("");}
+
+  /* ---------- 공통 삭제 ---------- */
+  async function del(table,id,reload){if(!confirm("삭제할까요?"))return;await sb.from(table).delete().eq("id",id);reload();}
+
+  /* ---------- 경고 ---------- */
+  async function warnAdd(){const o={date:$("wDate").value,nickname:$("wNick").value.trim(),count:Number($("wCount").value),
+    reason:$("wReason").value.trim(),recorder:$("wRec").value.trim(),memo:$("wMemo").value.trim()};
+    if(!o.nickname)return alert("닉네임을 입력해주세요.");await sb.from("warnings").insert(o);
+    $("wNick").value=$("wReason").value=$("wRec").value=$("wMemo").value="";warnLoad();}
+  async function warnLoad(){const box=$("warnList");const {data}=await sb.from("warnings").select("*").order("date",{ascending:false});
+    if(!data||!data.length){box.innerHTML='<div class="empty">기록이 없어요</div>';return;}
+    box.innerHTML=data.map(w=>`<div class="rec"><div class="h"><span><b>${esc(w.nickname)}</b> · ${w.count}회</span>
+      <button class="btn-del" onclick="del('warnings','${w.id}',warnLoad)">삭제</button></div>
+      <div class="m">${w.date||""} · ${esc(w.reason)||"사유 없음"}${w.recorder?" · 기록: "+esc(w.recorder):""}${w.memo?" · "+esc(w.memo):""}</div></div>`).join("");}
+
+  /* ---------- 재입장 ---------- */
+  async function reAdd(){const o={date:$("rDate").value,nickname:$("rNick").value.trim(),type:$("rType").value,
+    total_count:Number($("rCount").value),recorder:$("rRec").value.trim(),memo:$("rMemo").value.trim()};
+    if(!o.nickname)return alert("닉네임을 입력해주세요.");await sb.from("reentry").insert(o);
+    $("rNick").value=$("rRec").value=$("rMemo").value="";reLoad();}
+  async function reLoad(){const box=$("reList");const {data}=await sb.from("reentry").select("*").order("date",{ascending:false});
+    if(!data||!data.length){box.innerHTML='<div class="empty">기록이 없어요</div>';return;}
+    box.innerHTML=data.map(r=>`<div class="rec"><div class="h"><span><b>${esc(r.nickname)}</b> · ${esc(r.type)} (누적 ${r.total_count||0}회)</span>
+      <button class="btn-del" onclick="del('reentry','${r.id}',reLoad)">삭제</button></div>
+      <div class="m">${r.date||""}${r.recorder?" · 기록: "+esc(r.recorder):""}${r.memo?" · "+esc(r.memo):""}</div></div>`).join("");}
+
+  /* ---------- 활동기록 ---------- */
+  async function actAdd(){const o={date:$("aDate").value,nickname:$("aNick").value.trim(),polarity:$("aPol").value,
+    category:$("aCat").value.trim(),recorder:$("aRec").value.trim(),content:$("aContent").value.trim()};
+    if(!o.nickname)return alert("닉네임을 입력해주세요.");await sb.from("activity_log").insert(o);
+    $("aNick").value=$("aCat").value=$("aRec").value=$("aContent").value="";actLoad();}
+  async function actLoad(){const box=$("actList");const {data}=await sb.from("activity_log").select("*").order("date",{ascending:false});
+    if(!data||!data.length){box.innerHTML='<div class="empty">기록이 없어요</div>';return;}
+    box.innerHTML=data.map(a=>`<div class="rec"><div class="h"><span><span class="badge ${a.polarity==="긍정"?"pos":"neg"}">${esc(a.polarity)}</span><b>${esc(a.nickname)}</b> ${esc(a.category)||""}</span>
+      <button class="btn-del" onclick="del('activity_log','${a.id}',actLoad)">삭제</button></div>
+      <div class="m">${a.date||""}${a.recorder?" · 기록: "+esc(a.recorder):""}</div>${esc(a.content)?'<div style="margin-top:5px">'+esc(a.content)+'</div>':""}</div>`).join("");}
+
+  /* ---------- 공지양식 ---------- */
+  async function noticeAdd(){const o={title:$("nTitle").value.trim(),category:$("nCat").value.trim(),content:$("nContent").value.trim()};
+    if(!o.content)return alert("내용을 입력해주세요.");await sb.from("notice_templates").insert(o);
+    $("nTitle").value=$("nCat").value=$("nContent").value="";noticeLoad();}
+  async function noticeLoad(){const box=$("noticeList");const {data}=await sb.from("notice_templates").select("*").order("created_at",{ascending:false});
+    if(!data||!data.length){box.innerHTML='<div class="empty">양식이 없어요</div>';return;}
+    box.innerHTML=data.map(n=>`<div class="rec"><div class="h"><span>${n.category?'<span class="badge pos">'+esc(n.category)+'</span>':""}<b>${esc(n.title)||"공지"}</b></span>
+      <span style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick='navigator.clipboard.writeText(${JSON.stringify(n.content)});this.textContent="복사됨"'>복사</button>
+      <button class="btn-del" onclick="del('notice_templates','${n.id}',noticeLoad)">삭제</button></span></div>
+      <div class="m" style="margin-top:6px;white-space:pre-wrap">${esc(n.content)}</div></div>`).join("");}
+
+  /* ---------- 게시판/댓글 관리 ---------- */
+  async function modPostNotice(){const nickname=$("modNick").value.trim()||"운영진";const content=$("modContent").value.trim();
+    if(!content)return alert("공지 내용을 입력해주세요.");await sb.from("board_posts").insert({nickname,content,board_type:"notice"});
+    $("modContent").value="";modLoad();alert("공지가 게시판에 올라갔어요.");}
+  async function modLoad(){
+    const b=$("modBoard");const {data:posts}=await sb.from("board_posts").select("*").order("created_at",{ascending:false}).limit(40);
+    b.innerHTML=(posts&&posts.length)?posts.map(p=>`<div class="rec"><div class="h"><span>${esc(p.nickname)||"익명"} · ${when(p.created_at)}</span>
+      <button class="btn-del" onclick="del('board_posts','${p.id}',modLoad)">삭제</button></div><div class="m" style="margin-top:5px">${esc(p.content)}</div></div>`).join(""):'<div class="empty">글이 없어요</div>';
+    const c=$("modComments");const {data:cs}=await sb.from("guide_comments").select("*").order("created_at",{ascending:false});
+    c.innerHTML=(cs&&cs.length)?cs.map(x=>`<div class="rec"><div class="h"><span><b>${esc(x.nickname)}</b> · ${esc(x.content)}</span>
+      <button class="btn-del" onclick="del('guide_comments','${x.id}',modLoad)">삭제</button></div></div>`).join(""):'<div class="empty">댓글이 없어요</div>';
+  }
+
+  // 시작
+  checkSession();
+</script>
+</body>
+</html>

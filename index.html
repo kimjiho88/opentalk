@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>모임 운영 가이드</title>
+<meta name="description" content="우리 오픈채팅 모임 운영 가이드. 입장 후 할 일, 벙 참여, 정산 규칙을 한 페이지로." />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<!-- Supabase 연결 도구 불러오기 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- 내 설정 (config.js) -->
+<script src="config.js"></script>
+<style>
+  :root{
+    --bg:#14121d;--bg-2:#1b1828;--card:#211d31;--card-2:#272238;--line:#322c47;
+    --ink:#ECE8F5;--muted:#9a93b4;--amber:#FFB66B;--rose:#F58FA0;--good:#7BE0AD;
+    --radius:18px;--maxw:560px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;
+    background:radial-gradient(120% 60% at 80% -10%, rgba(255,182,107,.18), transparent 60%),
+      radial-gradient(90% 50% at 0% 0%, rgba(245,143,160,.12), transparent 55%),var(--bg);
+    color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 18px}
+  .nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);background:rgba(20,18,29,.78);border-bottom:1px solid var(--line)}
+  .nav-inner{max-width:var(--maxw);margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:11px 14px;scrollbar-width:none}
+  .nav-inner::-webkit-scrollbar{display:none}
+  .nav a{flex:0 0 auto;color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;padding:7px 13px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+  .nav a:hover,.nav a:focus-visible{color:var(--ink);background:var(--card);outline:none}
+  .nav a.cta{color:#1a1622;background:var(--amber);border-color:var(--amber)}
+  .hero{position:relative;padding:48px 0 30px;overflow:hidden}
+  .moon{position:absolute;right:-40px;top:-30px;width:200px;height:200px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #fff3df, var(--amber) 55%, #d98a3e 100%);
+    filter:blur(2px);opacity:.85;box-shadow:0 0 80px 20px rgba(255,182,107,.35)}
+  .eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--amber);
+    background:rgba(255,182,107,.1);border:1px solid rgba(255,182,107,.3);border-radius:999px;padding:5px 12px;margin-bottom:16px}
+  .hero h1{font-size:30px;line-height:1.25;font-weight:800;margin:0 0 12px;letter-spacing:-.02em}
+  .hero p{color:var(--muted);margin:0 0 22px;font-size:15px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:13px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+  .chip b{color:var(--amber)}
+  .visit{font-size:13px;color:var(--muted);margin-top:18px}
+  .visit b{color:var(--ink)}
+  section{padding:30px 0;border-top:1px solid var(--line)}
+  .label{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--rose);margin:0 0 6px}
+  h2{font-size:21px;font-weight:800;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:12px}
+  .card h3{margin:0 0 10px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .card ul{margin:0;padding-left:18px;color:var(--ink)}
+  .card li{margin:5px 0;font-size:14.5px}
+  .card li.note{color:var(--muted);font-size:13px;list-style:none;margin-left:-18px;margin-top:8px}
+  .num{flex:0 0 auto;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,182,107,.14);color:var(--amber);font-size:13px;font-weight:800}
+  .pillrow{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{font-size:13px;font-weight:600;background:var(--card-2);border:1px solid var(--line);border-radius:999px;padding:8px 13px}
+  .warn{border-left:3px solid var(--rose);background:rgba(245,143,160,.07);padding:12px 14px;border-radius:10px;color:var(--ink);font-size:14px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 6px}
+  input[type=text],input[type=number],textarea,select{width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-size:15px;padding:12px 14px;font-family:inherit}
+  textarea{min-height:74px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--amber)}
+  .row{display:flex;gap:8px;align-items:center}.row input{flex:1}
+  .btn{border:none;cursor:pointer;font-family:inherit;font-weight:700;border-radius:12px;padding:12px 16px;font-size:15px}
+  .btn-primary{background:var(--amber);color:#1a1622;width:100%;margin-top:18px}
+  .btn-ghost{background:var(--card-2);color:var(--ink);border:1px solid var(--line)}
+  .btn-sm{padding:10px 12px;font-size:14px;flex:0 0 auto}
+  .btn-x{background:transparent;color:var(--muted);border:1px solid var(--line);width:42px;text-align:center}
+  .chk{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:14px;color:var(--ink)}
+  .chk input{width:18px;height:18px;accent-color:var(--amber)}
+  .listitem{margin-top:8px}
+  .result{margin-top:18px;background:var(--bg-2);border:1px dashed var(--line);border-radius:14px;padding:16px;white-space:pre-wrap;font-size:14px;display:none}
+  .result.show{display:block}
+  .big{font-size:24px;font-weight:800;color:var(--amber)}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tabs button{flex:1;background:var(--card-2);border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:14px;border-radius:10px;padding:9px;cursor:pointer;font-family:inherit}
+  .tabs button.on{background:var(--amber);color:#1a1622;border-color:var(--amber)}
+  .post{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:8px}
+  .post .meta{font-size:12px;color:var(--muted);margin-bottom:5px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:6px}
+  .b-notice{background:rgba(255,182,107,.18);color:var(--amber)}
+  .b-free{background:rgba(123,224,173,.15);color:var(--good)}
+  .b-cert{background:rgba(245,143,160,.15);color:var(--rose)}
+  .db-item{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 15px;margin-top:8px}
+  .db-balls{font-size:15px;letter-spacing:2px}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:18px}
+  footer{padding:34px 0 50px;text-align:center;color:var(--muted);font-size:13px}
+  .backlink{display:inline-block;margin-top:14px;color:#1a1622;background:var(--amber);text-decoration:none;font-weight:700;padding:11px 18px;border-radius:12px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav class="nav"><div class="nav-inner">
+  <a href="#top">필독</a>
+  <a href="#start">입장 후</a>
+  <a href="#bung">벙 참여</a>
+  <a href="#calc">정산기</a>
+  <a href="#dragon">드래곤볼</a>
+  <a href="#board">게시판</a>
+  <a href="#cert">인증</a>
+  <a class="cta" href="https://open.kakao.com/o/여기수정" target="_blank" rel="noopener">톡방으로</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="moon" aria-hidden="true"></div>
+  <div class="wrap">
+    <span class="eyebrow">필독 공지 · ver 2026</span>
+    <h1>원활한 모임을 위한<br/>구성원 가이드</h1>
+    <p>꼭 필요한 것부터 빠르게 확인하고 편하게 참여하세요. 약 2분이면 충분해요.</p>
+    <div class="chips">
+      <span class="chip"><b>1</b> 닉네임 + 하트 인증 먼저</span>
+      <span class="chip"><b>2</b> 가이드 정독 후 하단 인증</span>
+      <span class="chip"><b>3</b> 신입은 1개월 내 벙 1회</span>
+    </div>
+    <p class="visit" id="visit">방문자수 불러오는 중…</p>
+  </div>
+</header>
+
+<section id="start"><div class="wrap">
+  <p class="label">STEP 01</p>
+  <h2>입장 후 가장 먼저 해주세요</h2>
+  <p class="sub">아래 4가지만 챙기면 첫 시작은 충분해요.</p>
+  <div class="card"><h3>🪪 닉네임 설정</h3><ul>
+    <li>형식: 닉네임 / 지역 / 성별 / 출생년도 / 입장일</li>
+    <li>예) 지호 논현 남 88 0125</li>
+    <li>추가 닉변은 단 1회만 가능</li>
+    <li class="note">닉변 요청은 운영진 3명을 태그해서 요청해주세요.</li></ul></div>
+  <div class="card"><h3>💛 하트 인증</h3><ul>
+    <li>우측 상단 ≡ 메뉴 → 오픈채팅 커버 보기 → 하트 누르기</li>
+    <li>하트 누른 화면을 캡처해 채팅창에 공유</li></ul></div>
+  <div class="card"><h3>📅 벙 참여 기본</h3><ul>
+    <li>일정에서 원하는 벙 선택 후 <b>참석 버튼 클릭 필수</b></li>
+    <li>중간 참여는 벙주에게 먼저 연락해 가능 여부 확인 후</li></ul></div>
+  <div class="card"><h3>🌱 신입 필수 참여</h3><ul>
+    <li>입장 후 1개월 내 벙 1회 참여 필수</li>
+    <li class="note">첫 벙은 미음주 상태에서만 참여 가능</li></ul></div>
+</div></section>
+
+<section><div class="wrap">
+  <p class="label">STEP 02</p>
+  <h2>이 모임은 이렇게 운영돼요</h2>
+  <p class="sub">모두가 편하게 참여할 수 있도록 몇 가지 기본 원칙으로 운영돼요.</p>
+  <div class="pillrow">
+    <span class="pill">공식 벙 공유 원칙</span><span class="pill">동시간대 중복 벙 제한</span>
+    <span class="pill">투명하고 빠른 정산</span><span class="pill">공개방 감정싸움 금지</span>
+    <span class="pill">예외는 운영진 논의 후 판단</span></div>
+</div></section>
+
+<section id="bung"><div class="wrap">
+  <p class="label">STEP 03</p>
+  <h2>벙 참여 가이드</h2>
+  <p class="sub">벙 만들기부터 참여까지, 흐름대로 따라오세요.</p>
+  <div class="card"><h3><span class="num">1</span> 벙 만들기</h3><ul><li>채팅 우측 상단 메뉴 → 캘린더 → 연필 아이콘 → 제목·날짜·시간·위치 입력 후 완료</li></ul></div>
+  <div class="card"><h3><span class="num">2</span> 중복 벙 제한</h3><ul><li>동시간대에 이미 벙이 있으면 중복 개설 금지</li><li class="note">허용: 정원 마감 / 마감 시간 경과 / 기존 벙주 동의 시</li></ul></div>
+  <div class="card"><h3><span class="num">3</span> 참여 절차</h3><ul><li>참여 확정 시 참석 버튼 필수</li><li>중간 참여는 벙주에게 사전 연락</li></ul></div>
+</div></section>
+
+<section id="money"><div class="wrap">
+  <p class="label">STEP 04</p>
+  <h2>정산 안내</h2>
+  <p class="sub">정산은 깔끔하고 빠르게 진행하는 것을 원칙으로 해요.</p>
+  <div class="card"><h3>벙주가 할 일</h3><ul><li>영수증·결제내역 첨부 필수</li><li>날짜/참여자/금액/계좌/태그 공유</li><li>정산 내용을 벙공지 댓글에 기재</li></ul></div>
+  <div class="card"><h3>참석자가 할 일</h3><ul><li>확인 후 빠르게 입금</li><li>누락 시 벙주에게 즉시 문의</li><li>참석 변동 시 사전 공유</li></ul></div>
+</div></section>
+
+<!-- 정산기 -->
+<section id="calc"><div class="wrap">
+  <p class="label">TOOL</p>
+  <h2>벙비 정산기</h2>
+  <p class="sub">멤버와 금액만 넣으면 1/N로 계산하고 안내문까지 만들어드려요.</p>
+  <div class="card">
+    <label>모임명</label>
+    <input type="text" id="meetName" placeholder="예) 6/6 가평 계곡 벙" />
+    <label>참여 멤버 (모임장 포함)</label>
+    <div id="members"></div>
+    <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="addMember()">+ 멤버 추가</button>
+    <label style="margin-top:18px">비용 (차수별)</label>
+    <div id="rounds"></div>
+    <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="addRound()">+ 차수 추가</button>
+    <label style="margin-top:18px">입금 계좌</label>
+    <input type="text" id="bank" placeholder="은행명 (예: 카카오뱅크)" />
+    <input type="text" id="acct" placeholder="계좌번호" style="margin-top:8px" />
+    <input type="text" id="holder" placeholder="예금주" style="margin-top:8px" />
+    <label class="chk"><input type="checkbox" id="kakaopay" /> 카카오페이 송금 가능</label>
+    <button class="btn btn-primary" onclick="calcSplit()">계산하기</button>
+    <div class="result" id="result"></div>
+    <button class="btn btn-ghost" id="copyBtn" style="width:100%;margin-top:10px;display:none" onclick="copyResult()">📋 정산 안내문 복사하기</button>
+  </div>
+</div></section>
+
+<!-- 드래곤볼 현황 -->
+<section id="dragon"><div class="wrap">
+  <p class="label">EVENT</p>
+  <h2>🐉 드래곤볼 현황</h2>
+  <p class="sub">벙에 참여하면 운영진이 드래곤볼을 적립해드려요. 7개 모으면 소원구슬 1개!</p>
+  <div id="dragonList"><div class="empty">불러오는 중…</div></div>
+</div></section>
+
+<!-- 게시판 -->
+<section id="board"><div class="wrap">
+  <p class="label">BOARD</p>
+  <h2>📢 게시판</h2>
+  <p class="sub">소식과 인증을 자유롭게 남겨주세요.</p>
+  <div class="card">
+    <div class="row">
+      <input type="text" id="bNick" placeholder="닉네임" style="max-width:140px">
+      <select id="bType" style="max-width:120px"><option value="free">자유</option><option value="cert">인증</option></select>
+    </div>
+    <textarea id="bContent" placeholder="내용을 입력하세요" style="margin-top:8px"></textarea>
+    <button class="btn btn-primary" onclick="postBoard()">글 올리기</button>
+  </div>
+  <div class="tabs">
+    <button class="on" data-f="all" onclick="filterBoard('all',this)">전체</button>
+    <button data-f="notice" onclick="filterBoard('notice',this)">공지</button>
+    <button data-f="free" onclick="filterBoard('free',this)">자유</button>
+    <button data-f="cert" onclick="filterBoard('cert',this)">인증</button>
+  </div>
+  <div id="boardList"><div class="empty">불러오는 중…</div></div>
+</div></section>
+
+<!-- 숙지 인증 댓글 -->
+<section id="cert"><div class="wrap">
+  <p class="label">FINAL</p>
+  <h2>가이드 숙지를 인증해주세요</h2>
+  <p class="sub">가이드를 끝까지 읽으셨다면 아래에 인증을 남겨주세요. (수정·삭제 불가)</p>
+  <div class="card">
+    <div class="row">
+      <input type="text" id="cNick" placeholder="닉네임 (예: 지호 강남 남 82)">
+    </div>
+    <input type="text" id="cText" placeholder="숙지완료" style="margin-top:8px" value="숙지완료">
+    <button class="btn btn-primary" onclick="postComment()">숙지 인증하기</button>
+  </div>
+  <div id="commentList"><div class="empty">불러오는 중…</div></div>
+</div></section>
+
+<footer><div class="wrap">
+  가이드를 끝까지 읽어주셔서 고마워요. 즐거운 모임 함께해요 ✨<br/>
+  <a class="backlink" href="https://open.kakao.com/o/여기수정" target="_blank" rel="noopener">톡방으로 돌아가기</a>
+  <p style="margin-top:22px;opacity:.6">© 2026 우리 모임 운영진</p>
+</div></footer>
+
+<script>
+  // Supabase가 아직 연결 안 됐는지 확인 (1단계에선 연결 안 해도 페이지가 떠요)
+  const SB_READY = (typeof SUPABASE_URL === "string") && !SUPABASE_URL.includes("여기에");
+
+  /* ---------------- 정산기 (Supabase 없이 동작) ---------------- */
+  function memberRow(v=""){const d=document.createElement("div");d.className="row listitem";
+    d.innerHTML=`<input type="text" class="m" placeholder="닉네임" value="${v}"><button class="btn btn-x" onclick="this.parentNode.remove()">✕</button>`;return d;}
+  function roundRow(){const d=document.createElement("div");d.className="row listitem rd";
+    d.innerHTML=`<input type="text" class="rname" placeholder="장소/항목"><input type="number" class="ramt" placeholder="금액" inputmode="numeric" style="max-width:120px"><button class="btn btn-x" onclick="this.parentNode.remove()">✕</button>`;return d;}
+  function addMember(v){document.getElementById("members").appendChild(memberRow(typeof v==="string"?v:""));}
+  function addRound(){document.getElementById("rounds").appendChild(roundRow());}
+  addMember();addMember();addRound();
+  const won=n=>n.toLocaleString("ko-KR")+"원";
+  function calcSplit(){
+    const members=[...document.querySelectorAll(".m")].map(i=>i.value.trim()).filter(Boolean);
+    const rounds=[...document.querySelectorAll(".rd")].map(r=>({name:r.querySelector(".rname").value.trim(),amt:Number(r.querySelector(".ramt").value||0)})).filter(r=>r.amt>0);
+    const total=rounds.reduce((s,r)=>s+r.amt,0);
+    if(!members.length){alert("참여 멤버를 1명 이상 입력해주세요.");return;}
+    if(!total){alert("차수별 금액을 입력해주세요.");return;}
+    const per=Math.ceil(total/members.length/10)*10;
+    const meet=document.getElementById("meetName").value.trim()||"벙 정산";
+    const bank=document.getElementById("bank").value.trim(),acct=document.getElementById("acct").value.trim(),holder=document.getElementById("holder").value.trim(),kakao=document.getElementById("kakaopay").checked;
+    let txt=`💸 ${meet} 정산\n\n`;
+    rounds.forEach(r=>txt+=`· ${r.name||"항목"} : ${won(r.amt)}\n`);
+    txt+=`────────────\n총액 ${won(total)} ÷ ${members.length}명\n👉 1인당 ${won(per)}\n\n참여: ${members.join(", ")}\n`;
+    if(bank||acct)txt+=`\n입금: ${bank} ${acct}${holder?" ("+holder+")":""}`;
+    if(kakao)txt+=`\n카카오페이 송금 가능`;
+    const box=document.getElementById("result");box.classList.add("show");
+    box.innerHTML=`<div>1인당 정산 금액</div><div class="big">${won(per)}</div><div style="color:var(--muted);margin:6px 0 14px">총 ${won(total)} · ${members.length}명 · 10원 단위 올림</div><div style="border-top:1px solid var(--line);padding-top:12px">${txt.replace(/\n/g,"<br>")}</div>`;
+    box._raw=txt;document.getElementById("copyBtn").style.display="block";
+  }
+  function copyResult(){const box=document.getElementById("result");if(!box._raw)return;
+    navigator.clipboard.writeText(box._raw).then(()=>{const b=document.getElementById("copyBtn");const o=b.textContent;b.textContent="✅ 복사 완료!";setTimeout(()=>b.textContent=o,1700);});}
+
+  /* ---------------- 아래는 Supabase 연결 후 작동 ---------------- */
+  const esc=s=>(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const when=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;};
+
+  async function loadVisitors(){
+    const el=document.getElementById("visit");
+    if(!SB_READY){el.textContent="";return;}
+    try{const {data}=await sb.rpc("increment_visitors");el.innerHTML=`방문자수 <b>${(data||0).toLocaleString("ko-KR")}</b>명`;}
+    catch(e){el.textContent="";}
+  }
+
+  async function loadDragonball(){
+    const box=document.getElementById("dragonList");
+    if(!SB_READY){box.innerHTML='<div class="empty">곧 열려요 ✨</div>';return;}
+    try{
+      const {data}=await sb.from("dragonball").select("*").order("balls",{ascending:false});
+      if(!data||!data.length){box.innerHTML='<div class="empty">아직 적립된 드래곤볼이 없어요</div>';return;}
+      box.innerHTML=data.map(d=>{
+        const b=Math.max(0,d.balls||0);const orbs=Math.floor(b/7);
+        return `<div class="db-item"><span><b>${esc(d.nickname)}</b>${orbs?` <span style="color:var(--rose)">🔮×${orbs}</span>`:""}</span><span class="db-balls">${"🐉".repeat(Math.min(b%7||(b?7:0),7))||"·"} <span style="color:var(--muted);font-size:13px">${b}개</span></span></div>`;
+      }).join("");
+    }catch(e){box.innerHTML='<div class="empty">불러오기 실패</div>';}
+  }
+
+  let boardFilter="all";
+  async function loadBoard(){
+    const box=document.getElementById("boardList");
+    if(!SB_READY){box.innerHTML='<div class="empty">곧 열려요 ✨</div>';return;}
+    try{
+      let q=sb.from("board_posts").select("*").order("created_at",{ascending:false}).limit(50);
+      if(boardFilter!=="all")q=q.eq("board_type",boardFilter);
+      const {data}=await q;
+      if(!data||!data.length){box.innerHTML='<div class="empty">아직 글이 없어요</div>';return;}
+      const labels={notice:["공지","b-notice"],free:["자유","b-free"],cert:["인증","b-cert"]};
+      box.innerHTML=data.map(p=>{const[t,c]=labels[p.board_type]||["글","b-free"];
+        return `<div class="post"><div class="meta"><span class="badge ${c}">${t}</span>${esc(p.nickname)||"익명"} · ${when(p.created_at)}</div>${esc(p.content).replace(/\n/g,"<br>")}</div>`;
+      }).join("");
+    }catch(e){box.innerHTML='<div class="empty">불러오기 실패</div>';}
+  }
+  function filterBoard(f,btn){boardFilter=f;document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");loadBoard();}
+  async function postBoard(){
+    if(!SB_READY){alert("게시판은 Supabase 연결(2단계) 후 작동해요.");return;}
+    const nickname=document.getElementById("bNick").value.trim();
+    const content=document.getElementById("bContent").value.trim();
+    const board_type=document.getElementById("bType").value;
+    if(!content){alert("내용을 입력해주세요.");return;}
+    const {error}=await sb.from("board_posts").insert({nickname,content,board_type});
+    if(error){alert("등록 실패: "+error.message);return;}
+    document.getElementById("bContent").value="";loadBoard();
+  }
+
+  async function loadComments(){
+    const box=document.getElementById("commentList");
+    if(!SB_READY){box.innerHTML='<div class="empty">곧 열려요 ✨</div>';return;}
+    try{
+      const {data}=await sb.from("guide_comments").select("*").order("created_at",{ascending:true});
+      if(!data||!data.length){box.innerHTML='<div class="empty">첫 인증을 남겨주세요!</div>';return;}
+      box.innerHTML=data.map(c=>`<div class="post"><div class="meta">${when(c.created_at)}</div><b>${esc(c.nickname)}</b> · ${esc(c.content)}</div>`).join("");
+    }catch(e){box.innerHTML='<div class="empty">불러오기 실패</div>';}
+  }
+  async function postComment(){
+    if(!SB_READY){alert("인증 댓글은 Supabase 연결(2단계) 후 작동해요.");return;}
+    const nickname=document.getElementById("cNick").value.trim();
+    const content=document.getElementById("cText").value.trim()||"숙지완료";
+    if(!nickname){alert("닉네임을 입력해주세요.");return;}
+    const {error}=await sb.from("guide_comments").insert({nickname,content});
+    if(error){alert("등록 실패: "+error.message);return;}
+    document.getElementById("cNick").value="";loadComments();
+  }
+
+  // 페이지 열릴 때 한 번 실행
+  loadVisitors();loadDragonball();loadBoard();loadComments();
+</script>
+</body>
+</html>
